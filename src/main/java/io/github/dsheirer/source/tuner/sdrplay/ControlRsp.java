@@ -548,10 +548,21 @@ public abstract class ControlRsp<T extends RspDevice> implements IControlRsp
      * Sets the IF AGC mode
      * @param mode to set.
      */
+    /**
+     * SDRplay API 3.15 defaults the AGC set point to -60 dBFS, but requires a minimum of -48 dBFS when the ADC
+     * sample rate is greater than 9.216 MSPS.  Preserve the API default whenever it is valid, and use the nearest
+     * valid value at higher sample rates.
+     */
+    private int getAgcSetPointDbfs()
+    {
+        return mSampleRate.getSampleRate() > 9_216_000L ? -48 : -60;
+    }
+
     @Override
     public void setAgcMode(RspAgcMode mode) throws RspException
     {
-        command("set AGC mode " + mode, device -> device.channel().setAgc(mode.getAgcMode()));
+        command("set AGC mode " + mode, device ->
+            device.channel().setAgc(mode.getAgcMode(), getAgcSetPointDbfs()));
     }
 
     /**
